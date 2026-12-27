@@ -23,6 +23,11 @@ return {
     cardFlip = 0.5,
   },
 
+  orders = {
+    preferUnrevealed = 0.8,      -- how often a new number is chosen when there is one
+    prankster = 0.5,             -- how often the Prankster brings a regular's impossible order
+    courierGap = 3,              -- orders before the Courier may return
+  },
   missesBeforeHint = 2,
   swipe = 40,                    -- pixels before a tool swipe counts
   tap = 14,                      -- pixels a tap may wander

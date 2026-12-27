@@ -1,5 +1,6 @@
 -- Order checks and generation. Pure Lua: no love.* calls; randomness comes from rng.
 local numbers = require("core.numbers")
+local tuning = require("data.tuning").orders
 
 local orders = {}
 
@@ -168,8 +169,6 @@ end
 ---------------------------------------------------------------------------
 
 local COURIER_COUNTS = { 25, 35, 49, 55, 65, 77, 85, 91, 95 }
-local COURIER_GAP = 3        -- a return visit is at least this many orders later
-local PREFER_UNREVEALED = 0.8
 
 orders.COURIER_COUNTS = COURIER_COUNTS
 
@@ -235,7 +234,7 @@ local function chooseNumber(byNumber, list, entry, records, rng)
     end
   end
   if #all == 0 then return nil end
-  if #fresh > 0 and rng() < PREFER_UNREVEALED then
+  if #fresh > 0 and rng() < tuning.preferUnrevealed then
     if entry.kind == "wrapped" and #easy > 0 then return pick(easy, rng) end
     return pick(fresh, rng)
   end
@@ -264,7 +263,7 @@ local function buildFindStick(entry, can, chapter, records, rng)
   if can then
     local fresh = {}
     for _, p in ipairs(sticks) do if below(records, p) then fresh[#fresh + 1] = p end end
-    if #fresh > 0 and rng() < PREFER_UNREVEALED then sticks = fresh end
+    if #fresh > 0 and rng() < tuning.preferUnrevealed then sticks = fresh end
     set[3] = pick(sticks, rng)
   else
     set[3] = others[3]
@@ -276,7 +275,7 @@ local function buildCourier(chapter, records, rng)
   local visits = chapter.courier or {}
   local served = chapter.served or 0
   for _, v in ipairs(visits) do
-    if served - v.at >= COURIER_GAP and v.n ~= chapter.lastN then
+    if served - v.at >= tuning.courierGap and v.n ~= chapter.lastN then
       return { customer = "courier", kind = "any_box", n = v.n, delivered = true, visit = 2 }
     end
   end
@@ -347,7 +346,7 @@ function orders.generate(chapter, records, rng)
       if order then break end
     end
     order = order or build({ customer = "regular", kind = "any_box", range = { 4, 20 } }, chapter, records, rng)
-    if order.customer == "regular" and not orders.canBeDone(order) and rng() < 0.5 then
+    if order.customer == "regular" and not orders.canBeDone(order) and rng() < tuning.prankster then
       order.customer = "prankster"
     end
   end
