@@ -31,6 +31,8 @@ local function valid(data)
 end
 
 function save.load()
+  -- Look before reading: in the browser build, reading a missing file breaks the call.
+  if not love.filesystem.getInfo(save.FILE) then return save.fresh() end
   local text = love.filesystem.read(save.FILE)
   if not text then return save.fresh() end
   local data = serialize.fromString(text)

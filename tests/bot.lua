@@ -425,7 +425,8 @@ local function main(edition)
   -- Letterboxing: a tall and a wide window both keep the pointer true.
   for _, size in ipairs({ { 900, 900 }, { 1400, 500 }, { 1280, 720 } }) do
     -- updateMode is what dragging the window edge does; setMode rebuilds the window.
-    for _, mode in ipairs({ "updateMode", "setMode" }) do
+    -- In a browser the page sizes the game, and neither is ever called.
+    for _, mode in ipairs(love.system.getOS() == "Web" and {} or { "updateMode", "setMode" }) do
       love.window[mode](size[1], size[2], { resizable = true, msaa = 4 })
       app.resize()
       toTray(newest(), 3) toTray(newest(), 2)

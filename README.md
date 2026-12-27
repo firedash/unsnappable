@@ -20,5 +20,6 @@ A chocolate-shop game for ages 5 to 10, about bars that can be split into equal 
 2. In the repository, open Settings, then Pages, and set Source to "GitHub Actions".
 3. Open the Actions tab and run "Publish web game" (later pushes to `main` run it by themselves).
 4. The game is at `https://<user>.github.io/<repository>/`. Progress is kept in each visitor's browser.
+   The page around the game is `web/index.html`.
 
 Changes since the design doc, and choices it left open are in [DECISIONS.md](DECISIONS.md).

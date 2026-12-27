@@ -33,7 +33,11 @@ jobs:
           zip -9 -r unsnappable.love main.lua conf.lua core data game
       - name: Build the web page
         # -c is compatibility mode: GitHub Pages cannot send the headers the threaded build needs.
-        run: npx --yes love.js@11.4.1 -c -t Unsnappable unsnappable.love site
+        # The page itself is ours: it fits any screen and stores progress as you play.
+        run: |
+          npx --yes love.js@11.4.1 -c -t Unsnappable unsnappable.love site
+          rm -r site/theme
+          cp web/index.html site/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
