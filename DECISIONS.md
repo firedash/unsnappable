@@ -10,6 +10,7 @@ These replace what the doc says.
 - Square numbers stay out of orders until the Duchess brings one as a square bar: Little chapter 4, and the fourth order of Master chapter 1.
 - `rows` orders only ask for 2, 3, 5 or 7 rows.
 - Customers speak in both editions. The numeral and icon still carry the order for children who cannot read.
+- No customer line is ever heard twice, across both editions and after a restart. Erasing progress starts them again.
 - A card shows the boxes made so far, and every box once the number is revealed.
 
 Choices the design doc leaves open, one line each.

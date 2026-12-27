@@ -12,6 +12,12 @@ A chocolate-shop game for ages 5 to 10, about bars that can be split into equal 
 
 `core/` holds the rules in plain Lua, `data/` everything tunable, `game/` the LÖVE side.
 
+## What customers say
+
+`data/lines_en.lua` holds every line. Each written line is heard once ever; the save remembers which.
+After that the shop puts new sentences together from parts, about 20,000 before they could run out.
+Keep the lengths of the three lists in a sentence free of common divisors (the tests check this).
+
 ## Publish on GitHub Pages
 
 `.github/workflows/pages.yml` builds a browser version with [love.js](https://github.com/Davidobot/love.js) and publishes it.

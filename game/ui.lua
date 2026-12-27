@@ -31,6 +31,8 @@ end
 
 ui.images = {} -- piece pictures, also made at the real pixel size
 
+ui.font = font
+
 function ui.resize() fonts, ui.images = {}, {} end
 
 function ui.textWidth(s, size) return font(size):getWidth(s) / ui.scale end

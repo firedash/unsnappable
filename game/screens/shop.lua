@@ -65,6 +65,9 @@ function Shop:store()
   app.saveNow()
 end
 
+-- What customers have said so far, in both editions.
+function Shop:memory() return app.save.said end
+
 function Shop:later(time, f) self.timers[#self.timers + 1] = { t = time, f = f } end
 
 function Shop:nextOrder()
@@ -75,6 +78,7 @@ function Shop:nextOrder()
   local run = self.run
   local order = orders.generate(run, self.records, love.math.random)
   self.customer = Customer.new(self, order)
+  app.saveNow() -- so that a line heard just before the game is closed does not come back
   fx.tween(self.customer, 0.6, { x = R.customer[1] + R.customer[3] / 2 }, function()
     self:deliver()
     self.phase = "play"

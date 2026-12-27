@@ -1,10 +1,10 @@
 -- The customer, the order bubble, the serving spot, the bell and hints.
 local tuning = require("data.tuning")
 local looks = require("data.customers")
-local strings = require("data.strings_en")
 local numbers = require("core.numbers")
 local progress = require("core.progress")
 local orders = require("core.orders")
+local lines = require("core.lines")
 local ui = require("game.ui")
 local art = require("game.art")
 local audio = require("game.audio")
@@ -19,7 +19,7 @@ Customer.__index = Customer
 function Customer.new(shop, order)
   local data = looks[order.customer]
   return setmetatable({
-    shop = shop, order = order, data = data, says = Customer.line(order),
+    shop = shop, order = order, data = data, says = lines.ask(shop:memory(), order, love.math.random),
     look = data.looks[(shop.run.served + shop.run.index) % #data.looks + 1],
     x = -220, mood = "idle", moodT = 0,
     waiting = {},   -- chocolates on the serving spot, for share
@@ -29,8 +29,7 @@ function Customer.new(shop, order)
 end
 
 function Customer:thank(caught)
-  local list = caught and strings.caught or strings.thanks
-  self.thanks = list[love.math.random(#list)]
+  self.thanks = lines.reply(self.shop:memory(), caught, love.math.random)
 end
 
 function Customer:feel(mood, time) self.mood, self.moodT = mood, time or 1 end
@@ -210,15 +209,6 @@ local function person(look, x, y, s, mood, phase)
   lg.pop()
 end
 
-local function pick(list) return list[love.math.random(#list)] end
-
--- One line for this customer and order kind, with the order's numbers filled in.
-function Customer.line(order)
-  local own = strings.say[order.customer]
-  local list = own and own[order.kind] or strings.say.any[order.kind]
-  return (pick(list):gsub("{(%w+)}", function(k) return tostring(order[k]) end))
-end
-
 local function bubbleShape()
   local x, y, w, h = R.bubble[1], R.bubble[2], R.bubble[3], R.bubble[4]
   col("shadow", 0.15) ui.rr("fill", x, y + 4, w, h, 22)
@@ -232,7 +222,7 @@ end
 function Customer:drawThanks()
   if not self.thanks or self.mood == "idle" then return end
   local x, y, w, h = bubbleShape()
-  col("ink") ui.paraCenter(self.thanks, x + w / 2, y + h / 2, w - 40, 30)
+  col("ink") ui.paraCenter(self.thanks, x + w / 2, y + h / 2, w - 40, #self.thanks > 34 and 24 or 30)
 end
 
 function Customer:drawBubble()

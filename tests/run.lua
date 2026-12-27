@@ -1,7 +1,7 @@
 -- Plain-Lua test runner: luajit tests/run.lua   (or: love . --test)
 if not love then package.path = "./?.lua;" .. package.path end
 
-local suites = { "tests.test_numbers", "tests.test_orders", "tests.test_progress", "tests.test_chapters" }
+local suites = { "tests.test_numbers", "tests.test_orders", "tests.test_progress", "tests.test_chapters", "tests.test_lines" }
 
 local function show(v)
   if type(v) ~= "table" then return tostring(v) end

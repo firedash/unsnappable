@@ -60,31 +60,6 @@ return {
       end
     end
   end },
-  { "every customer has something to say, and it fits the bubble", function(t)
-    local say = strings.say
-    local function check(customer, o)
-      if o.kind == "courier" then
-        check("courier", { kind = "rows", n = 91, r = 7, stick = 13 })
-        return check("courier", { kind = "any_box", n = 91 })
-      end
-      local lines = say[customer] and say[customer][o.kind] or say.any[o.kind]
-      t.ok(lines and #lines > 0, customer .. " " .. o.kind)
-      for _, line in ipairs(lines) do
-        local text = line:gsub("{(%w+)}", function(k)
-          t.ok(({ n = 1, r = o.kind == "rows", k = o.kind == "share", stick = customer == "courier" })[k], line)
-          return "20"
-        end)
-        t.ok(#text <= 72, "too long: " .. text)
-      end
-    end
-    for _, ed in pairs(editions) do
-      for i = 1, 8 do
-        local c = ed.chapters[i] or ed.chapters.endless
-        for _, list in ipairs({ c.script, c.pool }) do for _, o in ipairs(list) do check(o.customer, o) end end
-      end
-    end
-    check("prankster", { kind = "rows" }) check("prankster", { kind = "any_box" })
-  end },
   { "no maths words in play", function(t)
     local function scan(v)
       if type(v) == "table" then for _, x in pairs(v) do scan(x) end
@@ -95,6 +70,7 @@ return {
       end
     end
     for k, v in pairs(strings) do if k ~= "grownups" then scan(v) end end
+    scan(require("data.lines_en"))
     for _, ed in pairs(editions) do for _, c in ipairs(ed.chapters) do scan(c.name) end end
   end },
 }

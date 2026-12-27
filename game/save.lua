@@ -2,6 +2,7 @@
 local serialize = require("core.serialize")
 local chapters = require("core.chapters")
 local editions = require("data.editions")
+local lines = require("core.lines")
 
 local save = { FILE = "save.lua", BACKUP = "save_backup.lua", VERSION = 1 }
 
@@ -14,6 +15,7 @@ function save.fresh()
     version = save.VERSION, edition = nil,
     little = save.freshSlot("little"), master = save.freshSlot("master"),
     settings = { sound = true },
+    said = lines.freshMemory(),
   }
 end
 
@@ -27,6 +29,7 @@ local function valid(data)
     end
     s.decorations = s.decorations or {}
   end
+  data.said = data.said or lines.freshMemory() -- saves from before customers remembered
   return true
 end
 

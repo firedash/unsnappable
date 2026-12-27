@@ -369,6 +369,15 @@ local function play(order)
   end
 end
 
+-- Nothing a customer says may come twice, and it has to fit the bubble.
+local heard, fromParts = {}, 0
+local function listen(text, size, width, most)
+  assert(text and text ~= "" and not heard[text], "said twice: " .. tostring(text))
+  heard[text] = true
+  local _, wrapped = ui.font(size):getWrap(text, width * ui.scale)
+  assert(#wrapped <= most, #wrapped .. " lines: " .. text)
+end
+
 local function main(edition)
   shot("title")
   tap(edition == "little" and { 250, 236, 370, 270 } or { 660, 236, 370, 270 })
@@ -380,11 +389,13 @@ local function main(edition)
     if s.hand and not tested["hand" .. index] then tested["hand" .. index] = true wait(30) end
     shot(edition .. "_ch" .. index .. "_" .. order.kind)
     kinds[order.kind] = true
+    listen(s.customer.says, 17, 354, 2)
     local coins = s.slot.coins
     pantryBefore = #progress.pantry(s.records)
     play(order)
     wait(3)
     if s.phase == "leaving" then shot("thanks") end
+    listen(s.customer.thanks, #s.customer.thanks > 34 and 24 or 30, 340, 3)
     assert(s.phase ~= "play", ("order not accepted: ch%d %s n=%s"):format(index, order.kind, tostring(order.n)))
     local pays = order.customer == "collector" and 2 or 1
     assert(s.slot.coins == coins + pays + (orders.canBeDone(order) and 0 or 1), "coins for the order")
@@ -470,11 +481,24 @@ local function main(edition)
   for name in pairs(require("game.audio").recipes) do
     if not require("game.audio").played[name] then silent[#silent + 1] = name end
   end
+  local said = app.save.said
+  local later = require("core.serialize").fromString(require("core.serialize").toString(said))
+  local L = require("core.lines")
+  for i = 1, 3000 do
+    local kind = orders.KINDS[i % #orders.KINDS + 1]
+    listen(L.ask(later, { customer = "regular", kind = kind, n = 100, r = 7, k = 10 }, love.math.random), 17, 354, 2)
+    local text = L.reply(later, i % 3 == 0, love.math.random)
+    listen(text, #text > 34 and 24 or 30, 340, 3)
+  end
+  print(("  lines heard: %d, put together from parts: %d + %d + %d"):format(bot.total * 2, said.ask, said.thanks, said.caught))
   print("  sounds never used: " .. (#silent > 0 and table.concat(silent, " ") or "none"))
 end
 
 function bot.start(a, flags)
   app, shots = a, flags.shots
+  -- The real mouse passing over the window must not join in.
+  love.mousepressed, love.mousemoved, love.mousereleased = nil, nil, nil
+  love.touchpressed, love.touchmoved, love.touchreleased = nil, nil, nil
   for _, f in ipairs(love.filesystem.getDirectoryItems("")) do
     if f:match("%.png$") then love.filesystem.remove(f) end
   end
