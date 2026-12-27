@@ -3,8 +3,6 @@ local numbers = require("core.numbers")
 
 local progress = {}
 
-local LARGEST_TRAY = 10
-
 function progress.new(topNumber)
   local records = {}
   for n = 1, topNumber do
@@ -69,7 +67,8 @@ local function addBox(rec, rows, cols)
   table.insert(rec.boxesFound, at, box)
 end
 
-function progress.recordTray(records, n, r, smart)
+-- rows is the chocolate's shape before the pour; leave it out for a line.
+function progress.recordTray(records, n, r, rows)
   local events = {}
   local rec = records[n]
   if not rec then return events end
@@ -79,15 +78,8 @@ function progress.recordTray(records, n, r, smart)
   local result = numbers.mould(n, r)
   if result.kind == "too_big" then return events end
   rec.trays[r] = result.kind
-  if result.kind == "fit" then addBox(rec, result.rows, result.cols) end
-  if smart and result.kind == "leftover" then
-    for m = 2 * r, LARGEST_TRAY, r do
-      if m <= n and not rec.trays[m] then
-        rec.trays[m] = "crossed"
-        events[#events + 1] = { type = "crossed", n = n, r = m }
-      end
-    end
-  end
+  local made = numbers.pour(n, rows or 1, r)
+  if made then addBox(rec, made, n / made) end
 
   if rec.status == "seen" and traysDone(rec) then
     if anyFit(rec) then

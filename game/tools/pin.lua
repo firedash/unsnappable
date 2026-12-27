@@ -7,6 +7,7 @@ function pin.use(shop, c)
   if not c:isBox() then return shop:refuse(c) end
   c:reshape(numbers.nextFlatter(c.n, c.rows), "roll")
   shop.bench:goHome(c)
+  shop.bench:stepAside(c)
   shop:did("swipe")
 end
 

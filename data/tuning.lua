@@ -4,6 +4,7 @@ return {
   canvas = { w = 1280, h = 720 },
 
   piece = { max = 40, fitW = 800, fitH = 440, groove = 2 },
+  trays = { 2, 3, 5, 7 },        -- the tray rack, in both editions
   touch = 96,                    -- smallest touch target, virtual pixels
 
   time = {
@@ -21,6 +22,9 @@ return {
     leave = 0.4,
     hold = 3.0,                  -- grown-ups button and reset button
     cardFlip = 0.5,
+    chip = 0.35,                 -- between tray marks in the remark
+    gold = 0.8,                  -- from the last mark to the gold band
+    remark = 2.8,                -- how long the remark stays after that
   },
 
   orders = {
@@ -41,7 +45,7 @@ return {
     wall    = { 1040, 200, 240, 520 },
     home     = { 4, 4, 96, 96 },
     customer = { 108, 20, 170, 180 },
-    bubble   = { 290, 12, 380, 168 },
+    bubble   = { 290, 4, 380, 172 },
     spot     = { 684, 60, 200, 128 },
     bell     = { 896, 84, 108, 108 },
     jar      = { 1022, 84, 100, 108 },

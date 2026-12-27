@@ -1,0 +1,42 @@
+# Builds the browser version and publishes it to GitHub Pages on every push to main.
+name: Publish web game
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pack the game
+        run: |
+          # The browser engine is LÖVE 11.4; the game uses nothing newer.
+          sed -i 's/t.version = "11.5"/t.version = "11.4"/' conf.lua
+          zip -9 -r unsnappable.love main.lua conf.lua core data game
+      - name: Build the web page
+        # -c is compatibility mode: GitHub Pages cannot send the headers the threaded build needs.
+        run: npx --yes love.js@11.4.1 -c -t Unsnappable unsnappable.love site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

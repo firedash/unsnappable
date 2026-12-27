@@ -1,6 +1,9 @@
 -- Number rules. Pure Lua: no love.* calls.
 local numbers = {}
 
+-- The tray rack. Every number up to 120 that has a box fits at least one of these.
+numbers.TRAYS = require("data.tuning").trays
+
 local floor = math.floor
 
 -- Smallest factor of n that is 2 or more (n itself for a prime).
@@ -71,14 +74,29 @@ function numbers.mould(n, r)
   return { kind = left == 0 and "fit" or "leftover", rows = r, cols = cols, leftover = left }
 end
 
+-- The trays that settle a number. A stick must be tried on every tray it is long enough for,
+-- so its gold wrapper always follows a full rack of misses. A slab needs the trays whose
+-- square is at most n; one of them always fits.
 function numbers.requiredTrays(n)
-  local out = { 2 }
-  local r = 3
-  while r * r <= n do
-    out[#out + 1] = r
-    r = r + 1
+  local out = {}
+  local stick = numbers.isPrime(n)
+  for _, r in ipairs(numbers.TRAYS) do
+    if r == 2 or (stick and r <= n) or (not stick and r * r <= n) then out[#out + 1] = r end
   end
   return out
+end
+
+-- Rows after dropping a chocolate on tray r, or nil when it does not fit. A box that this
+-- tray made can be dropped on it again to stack once more: 16 goes 2 x 8, then 4 x 4.
+function numbers.pour(n, rows, r)
+  local power = r
+  while power < rows do power = power * r end
+  if rows > 1 and power == rows then
+    local again = rows * r
+    if n % again == 0 and n / again >= 2 and again ~= n / rows then return again end
+  end
+  if numbers.mould(n, r).kind == "fit" then return r end
+  return nil
 end
 
 function numbers.pullFactor(n)

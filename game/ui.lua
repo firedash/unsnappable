@@ -55,6 +55,14 @@ function ui.para(s, x, y, width, size)
   return #lines * f:getHeight() * 1.2 / ui.scale
 end
 
+-- Wrapped text centred on x, y.
+function ui.paraCenter(s, x, y, width, size)
+  local f = font(size)
+  local _, lines = f:getWrap(s, width * ui.scale)
+  local step = f:getHeight() * 1.08 / ui.scale
+  for i, line in ipairs(lines) do ui.text(line, x, y + (i - (#lines + 1) / 2) * step, size) end
+end
+
 function ui.rr(mode, x, y, w, h, r) lg.rectangle(mode, x, y, w, h, r or 8, r or 8) end
 
 -- A soft panel: shadow, fill and outline.

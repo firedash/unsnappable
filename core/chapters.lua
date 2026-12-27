@@ -13,7 +13,7 @@ function chapters.start(edition, index, saved)
   local run = {}
   for k, v in pairs(data) do run[k] = v end
   run.index = math.min(index, #list + 1)
-  run.maxTray = edition.maxTray
+  run.maxShare = edition.maxShare
   run.served = saved.served or 0
   run.lastN = saved.lastN
   run.courier = saved.courier or {}

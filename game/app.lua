@@ -74,7 +74,7 @@ end
 
 function app.load(flags)
   -- Each test run has its own folder, so several can run at once.
-  if flags.bot then love.filesystem.setIdentity("chocolatier_bot_" .. tostring(flags.bot) .. "_" .. tostring(flags.seed or 0)) end
+  if flags.bot then love.filesystem.setIdentity("unsnappable_bot_" .. tostring(flags.bot) .. "_" .. tostring(flags.seed or 0)) end
   if flags.debug then tuning.debug = true end
   love.keyboard.setKeyRepeat(false)
   app.save = flags.bot and save.fresh() or save.load()

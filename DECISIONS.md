@@ -1,5 +1,17 @@
 # Decisions
 
+## Changes the owner asked for after the design doc
+These replace what the doc says.
+- The game is called Unsnappable. The save folder is new too, so progress starts fresh.
+- The tray rack is 2, 3, 5 and 7 in both editions. Smart trays are gone, as no tray is a multiple of another.
+- A stick is revealed only when every tray it is long enough for has missed. Slabs need the trays up to their square root, as before.
+- Dropping a box on the tray that made it pours it again (16: 2 x 8, then 4 x 4), so boxes such as 4 x 4 are still possible.
+- Before the gold band goes on, the tray marks are counted off and the "Unsnappable!" remark is shown. Tapping a gold bar shows it again.
+- Square numbers stay out of orders until the Duchess brings one as a square bar: Little chapter 4, and the fourth order of Master chapter 1.
+- `rows` orders only ask for 2, 3, 5 or 7 rows.
+- Customers speak in both editions. The numeral and icon still carry the order for children who cannot read.
+- A card shows the boxes made so far, and every box once the number is revealed.
+
 Choices the design doc leaves open, one line each.
 
 ## Orders
@@ -16,7 +28,6 @@ Choices the design doc leaves open, one line each.
 
 ## Bench and tools
 - The Oven's box goes to the bench as a box; every other new chocolate is a line.
-- Smart trays cross off multiples up to tray 10.
 - The Pull-Apart opens a drawer under the bench to show its parts. Parts can leave before the first pull or after the last.
 - A finished Pull-Apart accepts a new chocolate and melts the parts left in it.
 - Tapping the serving spot hands back chocolates waiting for a `share` order. Tapping a loaded Platter hands its chocolate back.

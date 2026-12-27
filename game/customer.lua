@@ -19,13 +19,18 @@ Customer.__index = Customer
 function Customer.new(shop, order)
   local data = looks[order.customer]
   return setmetatable({
-    shop = shop, order = order, data = data,
+    shop = shop, order = order, data = data, says = Customer.line(order),
     look = data.looks[(shop.run.served + shop.run.index) % #data.looks + 1],
     x = -220, mood = "idle", moodT = 0,
     waiting = {},   -- chocolates on the serving spot, for share
     sketches = {},  -- boxes shown so far, for all_boxes
     misses = 0, ghostT = 0, hidingT = 0, bellT = 0,
   }, Customer)
+end
+
+function Customer:thank(caught)
+  local list = caught and strings.caught or strings.thanks
+  self.thanks = list[love.math.random(#list)]
 end
 
 function Customer:feel(mood, time) self.mood, self.moodT = mood, time or 1 end
@@ -205,22 +210,35 @@ local function person(look, x, y, s, mood, phase)
   lg.pop()
 end
 
-local function label(order, on)
-  if not on then return nil end
-  local s = strings.order[order.kind]
-  return (s:format(order.r or order.k))
+local function pick(list) return list[love.math.random(#list)] end
+
+-- One line for this customer and order kind, with the order's numbers filled in.
+function Customer.line(order)
+  local own = strings.say[order.customer]
+  local list = own and own[order.kind] or strings.say.any[order.kind]
+  return (pick(list):gsub("{(%w+)}", function(k) return tostring(order[k]) end))
 end
 
-function Customer:drawBubble()
-  local b, order = R.bubble, self.order
-  local x, y, w, h = b[1], b[2], b[3], b[4]
+local function bubbleShape()
+  local x, y, w, h = R.bubble[1], R.bubble[2], R.bubble[3], R.bubble[4]
   col("shadow", 0.15) ui.rr("fill", x, y + 4, w, h, 22)
   col("white")
   lg.polygon("fill", x + 6, 92, x + 6, 126, x - 24, 118)
   ui.rr("fill", x, y, w, h, 22)
+  return x, y, w, h
+end
 
-  local text = label(order, self.shop.edition.labels)
-  local cy = y + h / 2 - (text and 10 or 0)
+-- What the customer says while the coin drops.
+function Customer:drawThanks()
+  if not self.thanks or self.mood == "idle" then return end
+  local x, y, w, h = bubbleShape()
+  col("ink") ui.paraCenter(self.thanks, x + w / 2, y + h / 2, w - 40, 30)
+end
+
+function Customer:drawBubble()
+  local order = self.order
+  local x, y, w = bubbleShape()
+  local cy = y + 60
   local iconX
   if order.kind == "find_stick" then
     iconX = x + (self:hinting() and 120 or w / 2)
@@ -229,8 +247,10 @@ function Customer:drawBubble()
     iconX = x + 196
   end
   if order.kind == "rows" then iconX = iconX + 14 end
-  art.order(order, iconX, cy)
-  if text then col("inkSoft") ui.text(text, x + w / 2, y + h - 17, 19) end
+  lg.push() lg.translate(iconX, cy) lg.scale(0.9)
+  art.order(order, 0, 0)
+  lg.pop()
+  col("ink") ui.paraCenter(self.says, x + w / 2, y + 142, w - 26, 17)
 
   -- Right side: ghost of an answer, "one is still hiding", or the boxes shown so far.
   local gx, gw = x + 321, 96
@@ -246,15 +266,15 @@ function Customer:drawBubble()
       local a = 0.75 + 0.25 * math.sin(ui.time * 4)
       local show = math.min(#g, 6)
       for i = 1, show do
-        Chocolate.mini(g[i].rows, g[i].cols, gx, cy + (i - (show + 1) / 2) * 18, gw, show > 1 and 14 or 90, { ghost = true, alpha = a })
+        Chocolate.mini(g[i].rows, g[i].cols, gx, cy + (i - (show + 1) / 2) * 17, gw, show > 1 and 13 or 84, { ghost = true, alpha = a })
       end
-      if g[1].n ~= order.n then col("ink", a) ui.text(g[1].n, gx, cy + show * 9 + 16, 20) end
+      if g[1].n ~= order.n and show < 4 then col("ink", a) ui.text(g[1].n, gx, cy + show * 9 + 14, 20) end
     end
   elseif #self.sketches > 0 then
     local n = #self.sketches
     for i, s in ipairs(self.sketches) do
-      local cell = math.min(40, 128 / n)
-      Chocolate.mini(math.min(s.rows, s.cols), math.max(s.rows, s.cols), gx, cy + (i - (n + 1) / 2) * cell, gw, cell - 6, { max = 12 })
+      local cell = math.min(40, 108 / n)
+      Chocolate.mini(math.min(s.rows, s.cols), math.max(s.rows, s.cols), gx, cy + (i - (n + 1) / 2) * cell, gw, cell - 5, { max = 12 })
     end
   end
 end

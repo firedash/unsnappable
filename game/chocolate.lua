@@ -185,6 +185,9 @@ function Chocolate:fold(rows)
   push(self, { kind = "flow", dur = T.flow * 0.7, to = layout(self.n, self.rows) })
 end
 
+-- Hold the wrapper back until the remark has been made.
+function Chocolate:holdWrap(on) self.waitWrap = on if on then self.wrapT = 0 end end
+
 function Chocolate:wiggle() push(self, { kind = "wiggle", dur = T.wiggle }) end
 
 function Chocolate:update(dt, revealed)
@@ -196,7 +199,7 @@ function Chocolate:update(dt, revealed)
       if seg.to then self.view = seg.to end
       if seg.sound then audio.play(seg.sound) end
     end
-  elseif revealed and self.wrapT < 1 then
+  elseif revealed and self.wrapT < 1 and not self.waitWrap then
     self.wrapT = math.min(1, self.wrapT + dt / T.wrap)
   end
 end

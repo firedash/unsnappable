@@ -12,6 +12,7 @@ local fx = require("game.fx")
 local art = require("game.art")
 local audio = require("game.audio")
 local Bench = require("game.bench")
+local Chocolate = require("game.chocolate")
 local Customer = require("game.customer")
 local trays = require("game.stations.trays")
 local platter = require("game.stations.platter")
@@ -70,7 +71,7 @@ function Shop:nextOrder()
   self.phase = "arriving"
   self.bench = Bench.new(self.records)
   self.platter, self.pull, self.pantryOpen, self.held, self.drag, self.focus = nil, nil, false, nil, nil, nil
-  self.timers = {}
+  self.timers, self.remark = {}, nil
   local run = self.run
   local order = orders.generate(run, self.records, love.math.random)
   self.customer = Customer.new(self, order)
@@ -114,6 +115,7 @@ function Shop:finish(rang)
   self.held, self.drag, self.hand, self.pantryOpen = nil, nil, nil, false
   cust.misses = 0
   cust:feel(impossible and "laugh" or "cheer", T.cheer)
+  cust:thank(impossible)
   audio.play("serve_ok")
   self.shownCoins = self.slot.coins
   self.slot.coins = self.slot.coins + coins
@@ -178,10 +180,20 @@ function Shop:apply(events)
     if e.type == "revealed" then
       self.reveals[#self.reveals + 1] = e
       self.fresh[e.n] = true
+      if e.family == "stick" then
+        for _, c in ipairs(self.bench.list) do if c.n == e.n then c:holdWrap(true) end end
+      end
       any = true
     end
   end
   if any then self:store() end
+end
+
+-- Say again why a gold bar is gold: when it is tapped, or refuses to be pulled apart.
+function Shop:remind(c)
+  if not self.remark and numbers.isPrime(c.n) and progress.isRevealed(self.records, c.n) then
+    self.remark = { n = c.n, t = trays.goldAt(c), gold = true, again = true }
+  end
 end
 
 -- The player did something the pulsing hand was showing.
@@ -227,7 +239,7 @@ end
 
 -- What a dragged chocolate would land on.
 function Shop:targetAt(x, y)
-  local r = trays.at(self, x, y)
+  local r = trays.at(x, y)
   if r then return "tray", r end
   if ui.inside(R.spot, x, y) then return "spot" end
   local id = self:slotAt(x, y)
@@ -331,6 +343,7 @@ function Shop:release(x, y)
     if kind == "bench" then
       local w, h = c:bounds()
       c.homeX, c.homeY = self.bench:clamp(x + d.dx, y + d.dy, w, h)
+      if math.abs(x - d.x0) + math.abs(y - d.y0) < tuning.tap then self:remind(c) end
     end
     self.bench:goHome(c)
   end
@@ -353,6 +366,46 @@ end
 ---------------------------------------------------------------------------
 -- Update
 ---------------------------------------------------------------------------
+
+-- The wrapper goes on, the chime plays and the Window button flips.
+function Shop:wrapUp(e)
+  for _, c in ipairs(self.bench.list) do
+    if c.n == e.n then
+      c:holdWrap(false)
+      fx.burst(c.x, c.y, 18, { e.family, "glow", "white" })
+    end
+  end
+  self.flipN, self.flipT = e.n, 1.4
+  audio.play("reveal")
+  local x, y = ui.center(R.window)
+  fx.burst(x, y, 12, { "stick", "glow" }, 150)
+end
+
+-- Reveals wait until the pieces have settled. A stick first gets its remark: every tray it
+-- missed on is counted off, and only then does the gold band go on.
+function Shop:updateReveals(dt)
+  local m = self.remark
+  if m then
+    local before = trays.counting(m)
+    m.t = m.t + dt
+    local now = trays.counting(m)
+    if now and now ~= before then audio.play("fit") end
+    if not m.gold and m.t >= trays.goldAt(m) then
+      m.gold = true
+      self:wrapUp(m.event)
+    end
+    if trays.remarkOver(m) then self.remark = nil end
+    if self.remark and not m.gold then return end
+  end
+  if #self.reveals == 0 or self.bench:busy() then return end
+  local e = table.remove(self.reveals, 1)
+  if e.family == "stick" then
+    self.remark = { n = e.n, t = 0, event = e }
+    audio.play("fit")
+  else
+    self:wrapUp(e)
+  end
+end
 
 function Shop:update(dt)
   for i = #self.timers, 1, -1 do self.timers[i].t = self.timers[i].t - dt end
@@ -380,20 +433,7 @@ function Shop:update(dt)
     c.x, c.y = d.px + d.dx * c.scale, d.py + d.dy * c.scale
   end
 
-  -- Reveals wait until the pieces have settled.
-  if #self.reveals > 0 and not self.bench:busy() then
-    for _, e in ipairs(self.reveals) do
-      for _, c in ipairs(self.bench.list) do
-        if c.n == e.n then fx.burst(c.x, c.y, 18, { e.family, "glow", "white" }) end
-      end
-    end
-    self.flipN = self.reveals[1].n
-    self.reveals = {}
-    self.flipT = 1.4
-    audio.play("reveal")
-    local x, y = ui.center(R.window)
-    fx.burst(x, y, 12, { "stick", "glow" }, 150)
-  end
+  self:updateReveals(dt)
 
   if self.hand and self.phase == "play" and not self.drag then self.hand.t = self.hand.t + dt end
 end
@@ -504,7 +544,7 @@ function Shop:handPath(step)
     return c.x, c.y, x, y
   end
   local function tap(rect) local x, y = ui.center(rect) return x, y, x, y end
-  if kind == "tray" then return to(trays.rect(self, step[2]))
+  if kind == "tray" then return to(trays.rect(step[2]))
   elseif kind == "serve" then return to(R.spot)
   elseif kind == "oven" then return to(slots.oven)
   elseif kind == "platter" then return to(slots.platter)
@@ -543,10 +583,13 @@ function Shop:draw()
   trays.draw(self)
   self:drawWall()
   self:drawCounter()
-  if self.phase == "play" then self.customer:drawBubble() end
+  if self.phase == "play" then self.customer:drawBubble()
+  elseif self.phase == "leaving" then self.customer:drawThanks() end
   pull.drawDrawer(self)
   self.bench:draw(self.drag and self.drag.c)
   self.bench:drawSwept()
+  if self.phase == "play" then trays.drawTally(self) end
+  if self.phase ~= "chapter" then trays.drawRemark(self) end
   pantry.drawPanel(self)
   if self.drag then
     local c = self.drag.c
@@ -579,9 +622,16 @@ function Shop:drawParty()
   local list = {}
   local data = self.edition.chapters[nextIndex]
   if data then
-    for _, u in ipairs(data.unlocks) do if u ~= "smart_trays" then list[#list + 1] = u end end
+    for _, u in ipairs(data.unlocks) do list[#list + 1] = u end
   end
-  if #list == 0 then
+  if data and data.showSquares then
+    for i, n in ipairs(data.showSquares) do
+      local side = math.sqrt(n)
+      local x = (i - (#data.showSquares + 1) / 2) * 180
+      Chocolate.mini(side, side, x, 16, 128, 128, { max = 32 })
+      ui.col("ink") ui.text(n, x, 112, 40)
+    end
+  elseif #list == 0 then
     local o = data and data.script[1]
     if o then art.order(o, 0, 26) else art.shopWindow(0, 26, 2.2) end
   end
@@ -667,7 +717,7 @@ function Shop:drawDebug()
   local c = self.bench:at(app.x, app.y)
   if not c then return end
   local rec, lines = self.records[c.n], {}
-  for r = 2, 10 do if rec.trays[r] then lines[#lines + 1] = r .. ":" .. rec.trays[r] end end
+  for _, r in ipairs(numbers.TRAYS) do if rec.trays[r] then lines[#lines + 1] = r .. ":" .. rec.trays[r] end end
   local text = ("%d %s pulled=%s boxes=%d %s"):format(rec.n, rec.status, tostring(rec.pulled), #rec.boxesFound, table.concat(lines, " "))
   ui.col("shadow", 0.85) lg.rectangle("fill", 200, 690, 840, 30)
   ui.col("white") ui.text(text, 210, 705, 15, "left")

@@ -69,7 +69,7 @@ return {
     local o = { kind = "wrapped", n = 13 }
     t.ok(O.canBeDone(o))
     t.eq(check(o, { box(13, 1) }, false, recs), { ok = false, reason = "not_wrapped" })
-    P.recordTray(recs, 13, 2) P.recordTray(recs, 13, 3)
+    for _, r in ipairs(N.TRAYS) do P.recordTray(recs, 13, r) end
     t.eq(check(o, { box(13, 1) }, false, recs), { ok = true })
   end },
   { "failure reasons", function(t)
@@ -90,6 +90,8 @@ return {
     t.eq(O.coins({ kind = "all_boxes", n = 13 }, true, 1), 1)
   end },
   { "generated orders obey their chapter", function(t)
+    local rack = {}
+    for _, r in ipairs(N.TRAYS) do rack[r] = true end
     for _, ed in pairs(editions) do
       for index = 1, #ed.chapters + 1 do
         local rng = rngFrom(100 + index)
@@ -107,7 +109,11 @@ return {
           t.ok(o.n ~= last or scripted, run.id .. " repeats " .. tostring(o.n))
           last = o.n
           t.ok(o.n >= 2 and o.n <= ed.top, run.id .. " number in range")
-          if o.r then t.ok(o.r <= ed.maxTray, run.id .. " rows need a real tray") end
+          if o.r then t.ok(rack[o.r], run.id .. " rows need a real tray") end
+          local hidden = run.noSquares == true or (run.noSquares and run.served < run.noSquares)
+          if hidden then
+            for _, x in ipairs(o.candidates or { o.n }) do t.ok(not N.isSquare(x), run.id .. " shows no square yet") end
+          end
           if o.kind == "share" then t.ok(o.n >= 2 * o.k, "share is at least 2 x k") end
           if o.customer == "prankster" then t.ok(not O.canBeDone(o), "prankster orders cannot be done") end
           if o.kind == "find_stick" then

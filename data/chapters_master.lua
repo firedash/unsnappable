@@ -3,13 +3,16 @@ local BAKEABLE = { 4, 6, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 24, 27, 28, 30, 3
 
 return {
   {
-    id = "master_1", name = "Back in the shop",
+    id = "master_1", name = "Back in the shop", noSquares = 3, -- until the Duchess has been
     unlocks = { "trays", "bell", "knife", "pin", "pullapart" }, supply = "ready",
     hand = { { "tray", 3 }, { "serve" } },
+    handOrder = 2, handLater = { { "tray", 2 }, { "tray", 3 }, { "tray", 5 }, { "tray", 7 }, { "bell" } },
     script = {
       { customer = "regular", kind = "rows", n = 12, r = 3 },
       { customer = "prankster", kind = "any_box", n = 13 },
       { customer = "dresser", kind = "wrapped", n = 6 },
+      { customer = "duchess", kind = "square", n = 9, given = { rows = 3, cols = 3 } }, -- shows a square bar
+      { customer = "duchess", kind = "square", n = 16 },
     },
     pool = {
       { customer = "regular", kind = "any_box", range = { 4, 30 }, cannotRate = 0.25 },
@@ -85,7 +88,7 @@ return {
   },
   {
     id = "master_7", name = "Big sticks",
-    unlocks = { "smart_trays" }, supply = "pantry",
+    unlocks = {}, supply = "pantry",
     hand = {},
     script = {
       { customer = "collector", kind = "find_stick", n = 53, candidates = { 51, 53, 55 } },

@@ -1,7 +1,7 @@
 -- Little Chocolatier. hand = gestures the pulsing hand shows once, in order.
 return {
   {
-    id = "little_1", name = "Opening day",
+    id = "little_1", name = "Opening day", noSquares = true,
     unlocks = { "trays" }, supply = "ready",
     hand = { { "tray", 2 }, { "serve" } },
     script = {
@@ -16,10 +16,10 @@ return {
     done = { orders = 6 },
   },
   {
-    id = "little_2", name = "Any box will do",
+    id = "little_2", name = "Any box will do", noSquares = true,
     unlocks = { "bell" }, supply = "ready",
     hand = {},
-    handOrder = 2, handLater = { { "tray", 2 }, { "bell" } },
+    handOrder = 2, handLater = { { "tray", 2 }, { "tray", 3 }, { "tray", 5 }, { "tray", 7 }, { "bell" } },
     script = {
       { customer = "regular", kind = "any_box", n = 6 },
       { customer = "prankster", kind = "any_box", n = 7 },
@@ -30,11 +30,11 @@ return {
     done = { orders = 8, sticksRevealed = 2 },
   },
   {
-    id = "little_3", name = "The Stick Collector",
+    id = "little_3", name = "The Stick Collector", noSquares = true,
     unlocks = {}, supply = "ready",
     hand = {},
     script = {
-      { customer = "collector", kind = "find_stick", n = 5, candidates = { 4, 5, 6 } },
+      { customer = "collector", kind = "find_stick", n = 5, candidates = { 6, 5, 8 } },
     },
     pool = {
       { customer = "collector", kind = "find_stick", range = { 2, 20 }, cannotRate = 0.2, weight = 2 },
@@ -45,9 +45,14 @@ return {
   {
     id = "little_4", name = "The Duchess",
     unlocks = {}, supply = "ready",
-    hand = {},
+    showSquares = { 4, 9, 16 },    -- drawn as square bars on the card that opens the chapter
+    hand = { { "serve" } },
+    handOrder = 3, handLater = { { "tray", 2 }, { "tray", 2 }, { "serve" } },
     script = {
+      -- The first one arrives as a square bar, so that is seen before one is asked for.
+      { customer = "duchess", kind = "square", n = 4, given = { rows = 2, cols = 2 } },
       { customer = "duchess", kind = "square", n = 9 },
+      { customer = "duchess", kind = "square", n = 16 },
       { customer = "duchess", kind = "square", n = 12 },
     },
     pool = {

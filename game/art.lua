@@ -221,7 +221,11 @@ function art.order(order, x, y)
     dashedBox(x - 54, y - 34, 108, 68)
     col("piece", 0.35) ui.rr("fill", x - 44, y - 24, 88, 48, 5)
   elseif kind == "square" then
-    col("piece") ui.rr("fill", x - 38, y - 38, 76, 76, 6)
+    if order.given then
+      Chocolate.mini(order.given.rows, order.given.cols, x, y, 76, 76, { max = 38 })
+    else
+      col("piece") ui.rr("fill", x - 38, y - 38, 76, 76, 6)
+    end
     col("coin") lg.setLineWidth(4) ui.rr("line", x - 38, y - 38, 76, 76, 6)
     lg.line(x - 8, y - 46, x + 8, y - 46) lg.line(x - 46, y - 8, x - 46, y + 8)
     lg.line(x - 8, y + 46, x + 8, y + 46) lg.line(x + 46, y - 8, x + 46, y + 8)

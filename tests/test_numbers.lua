@@ -24,7 +24,15 @@ local MOULDS = {
   { 12, 3, "fit", 3, 4, 0 }, { 12, 4, "fit", 4, 3, 0 }, { 91, 7, "fit", 7, 13, 0 },
 }
 
-local REQUIRED = { [2] = 2, [8] = 2, [9] = 3, [16] = 4, [25] = 5, [49] = 7, [97] = 9, [100] = 10 }
+local REQUIRED = {
+  [2] = { 2 }, [3] = { 2, 3 }, [5] = { 2, 3, 5 }, [7] = { 2, 3, 5, 7 }, [11] = { 2, 3, 5, 7 }, [97] = { 2, 3, 5, 7 },
+  [4] = { 2 }, [8] = { 2 }, [9] = { 2, 3 }, [16] = { 2, 3 }, [25] = { 2, 3, 5 }, [49] = { 2, 3, 5, 7 }, [100] = { 2, 3, 5, 7 },
+}
+-- n, rows before, tray, rows after (nil: does not fit)
+local POURS = {
+  { 16, 1, 2, 2 }, { 16, 2, 2, 4 }, { 12, 2, 2, 4 }, { 12, 4, 3, 3 }, { 12, 3, 3, 3 }, { 9, 3, 3, 3 },
+  { 8, 2, 2, 2 }, { 7, 1, 2, nil }, { 7, 1, 7, nil }, { 3, 1, 5, nil }, { 27, 3, 3, 3 }, { 24, 4, 2, 8 },
+}
 
 -- n, pulls, stick, count: both pull tables in the doc
 local PULLS = {
@@ -62,15 +70,30 @@ return {
     end
   end },
   { "requiredTrays table", function(t)
-    for n, last in pairs(REQUIRED) do
-      local want = {}
-      for r = 2, last do want[#want + 1] = r end
+    t.eq(N.TRAYS, { 2, 3, 5, 7 })
+    for n, want in pairs(REQUIRED) do
       t.eq(N.requiredTrays(n), want, "requiredTrays(" .. n .. ")")
     end
   end },
   { "pull tables", function(t)
     for _, p in ipairs(PULLS) do
       t.eq(N.pullChain(p[1]), { pulls = p[2], stick = p[3], count = p[4] }, "pullChain(" .. p[1] .. ")")
+    end
+  end },
+  { "pouring, and pouring again", function(t)
+    for _, p in ipairs(POURS) do t.eq(N.pour(p[1], p[2], p[3]), p[4], ("pour(%d, %d, %d)"):format(p[1], p[2], p[3])) end
+  end },
+  { "trays alone make every box up to 30", function(t)
+    for n = 4, 30 do
+      local seen, queue = { [1] = true }, { 1 }
+      while #queue > 0 do
+        local rows = table.remove(queue)
+        for _, r in ipairs(N.TRAYS) do
+          local to = N.pour(n, rows, r)
+          if to and not seen[to] then seen[to] = true queue[#queue + 1] = to end
+        end
+      end
+      for _, b in ipairs(N.boxes(n)) do t.ok(seen[b.rows] or seen[b.cols], n .. " as " .. b.rows .. " rows") end
     end
   end },
   { "rolling pin table", function(t)
@@ -99,9 +122,9 @@ return {
       local c = N.pullChain(n)
       t.eq(#c.pulls, N.omega(n) - 1, "property 2 at " .. n)
       t.eq(c.stick * c.count, n, "property 2 at " .. n)
-      local req = {}
-      for _, r in ipairs(N.requiredTrays(n)) do req[r] = true end
-      for _, b in ipairs(N.boxes(n)) do t.ok(req[b.rows], "property 3 at " .. n) end
+      local fits = false
+      for _, r in ipairs(N.requiredTrays(n)) do fits = fits or N.mould(n, r).kind == "fit" end
+      t.eq(fits, #N.boxes(n) > 0, "the rack finds a box exactly when there is one, at " .. n)
       for d = 2, 10 do
         if N.mould(n, d).kind == "leftover" then
           for r = d, 100, d do t.ok(N.mould(n, r).kind ~= "fit", "property 4 at " .. n) end

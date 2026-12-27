@@ -29,6 +29,7 @@ local function settle()
     assert(guard < 3000, "the shop never settled")
     local s = shop()
   until not s.bench:busy() and #s.timers == 0 and #s.reveals == 0 and s.phase == "play"
+    and not (s.remark and not s.remark.gold)
 end
 
 local function tap(rect)
@@ -81,7 +82,7 @@ local function pieceVisible(c)
 end
 
 local function rec(n) return shop().records[n] end
-local function toTray(c, r) drag(c, trays.rect(shop(), r)) settle() end
+local function toTray(c, r) drag(c, trays.rect(r)) settle() end
 local function hold(id) if shop().held ~= id then tap(shop().slots[id]) end end
 local function putDown() if shop().held then tap(shop().slots[shop().held]) end end
 local function swipe(c, id, across)
@@ -141,11 +142,64 @@ function make(n)
 end
 
 local function testTrays(c)
+  local stick = numbers.isPrime(c.n)
   for _, r in ipairs(numbers.requiredTrays(c.n)) do
     local st = rec(c.n).status
     if st == "boxed" or st == "revealed" then return end
-    if not rec(c.n).trays[r] then toTray(c, r) end
+    if not rec(c.n).trays[r] then
+      if stick then assert(st == "seen", "no gold before the whole rack is tried") end
+      if stick and c.n > 10 and r == 7 then
+        shot("tally")
+        drag(c, trays.rect(r))
+        while not shop().remark do wait() end
+        assert(c.wrapT == 0, "the gold band waits for the remark")
+        wait(55) shot("remark") settle() wait(20)
+        assert(c.wrapT == 1, "then the band goes on")
+        shot("gold")
+      else
+        toTray(c, r)
+      end
+    end
   end
+  if stick then assert(rec(c.n).status == "revealed") end
+end
+
+-- The tray drops that turn a chocolate of n from some rows into the wanted box, or nil.
+local function route(n, from, rows)
+  local seen, queue = { [from] = {} }, { from }
+  while #queue > 0 do
+    local at = table.remove(queue, 1)
+    if at == rows or (at > 1 and n / at == rows) then return seen[at] end
+    for _, r in ipairs(numbers.TRAYS) do
+      local to = numbers.pour(n, at, r)
+      if to and not seen[to] then
+        local path = {}
+        for i, p in ipairs(seen[at]) do path[i] = p end
+        path[#path + 1] = r
+        seen[to] = path
+        queue[#queue + 1] = to
+      end
+    end
+  end
+end
+
+-- Get a chocolate of n into a box with this many rows: on the trays, or freshly baked.
+local function toBox(c, rows)
+  local n = c.n
+  local path = route(n, c.rows, rows)
+  if path then
+    for _, r in ipairs(path) do toTray(c, r) end
+    return c
+  end
+  assert(shop().run.supply == "pantry", "no way to make " .. n .. " in " .. rows .. " rows")
+  clearBench()
+  local line = make(n / rows)
+  flatten(line)
+  local s = shop()
+  while s.dial < rows do tap(s.slots.plus) end
+  while s.dial > rows do tap(s.slots.minus) end
+  drag(line, s.slots.oven) settle()
+  return newest()
 end
 
 -- The order's own chocolate, delivered or made.
@@ -260,7 +314,7 @@ local function play(order)
       tested.leftover = true
       local r = n % 2 == 1 and 2 or 5
       if r < n and n % r ~= 0 then
-        drag(c, trays.rect(s, r)) wait(35) shot("leftover") settle()
+        drag(c, trays.rect(r)) wait(35) shot("leftover") settle()
       end
     end
     testTrays(c)
@@ -279,15 +333,14 @@ local function play(order)
     serve(c)
   elseif kind == "square" then
     local c = fetch(order)
-    toTray(c, math.floor(math.sqrt(n) + 0.5)) serve(c)
+    c = toBox(c, math.floor(math.sqrt(n) + 0.5)) shot("square") serve(c)
   elseif kind == "different_box" then
     local a = orders.answer(order)[1]
-    local c = fetch(order) toTray(c, a.rows) serve(c)
+    local c = toBox(fetch(order), a.rows) serve(c)
   elseif kind == "share" then
     local c = fetch(order)
-    if c.rows ~= order.k then toTray(c, order.k) end
-    if c.n == c.rows then error("share too small") end
-    swipe(c, "knife", true)
+    if c.rows ~= order.k then c = toBox(c, order.k) end
+    swipe(c, "knife", c.rows == order.k)
     for i = 1, order.k do
       for _, part in ipairs(shop().bench.list) do
         if part.n == n / order.k then serve(part) break end
@@ -298,7 +351,7 @@ local function play(order)
     if #numbers.boxes(n) > 0 then
       local c = fetch(order)
       for i, b in ipairs(numbers.boxes(n)) do
-        toTray(c, b.rows) serve(c) settle()
+        c = toBox(c, b.rows) serve(c) settle()
         assert(#s.customer.sketches == i, "each new box is sketched")
         if i == 1 and #numbers.boxes(n) > 1 and not tested.hiding then
           tested.hiding = true
@@ -331,6 +384,7 @@ local function main(edition)
     pantryBefore = #progress.pantry(s.records)
     play(order)
     wait(3)
+    if s.phase == "leaving" then shot("thanks") end
     assert(s.phase ~= "play", ("order not accepted: ch%d %s n=%s"):format(index, order.kind, tostring(order.n)))
     local pays = order.customer == "collector" and 2 or 1
     assert(s.slot.coins == coins + pays + (orders.canBeDone(order) and 0 or 1), "coins for the order")
@@ -350,7 +404,7 @@ local function main(edition)
   tap(R.window) wait(40)
   shot(edition .. "_window")
   local w = app.top()
-  for _, n in ipairs({ 12, 7, edition == "master" and 36 or 16 }) do
+  for _, n in ipairs({ 12, 7, 11, edition == "master" and 36 or 16 }) do
     tap(w:rect(n)) shot(edition .. "_card" .. n) tap(R.home)
   end
   tap(R.home) settle()
@@ -387,6 +441,15 @@ local function main(edition)
   assert(saver.load().version == 1 and love.filesystem.read(saver.BACKUP) == "return {version=99}", "backup")
 
   -- Progress survives a restart.
+  -- Tapping a gold bar says again why it is gold.
+  app.key("f2")
+  tuning.debug = true app.key("f2") app.text("5") app.key("return") tuning.debug = false settle()
+  while shop().remark do wait() end
+  do
+    local x, y = grabPoint(newest())
+    send("press", x, y) wait() send("release", x, y) wait()
+    assert(shop().remark and shop().remark.n == 5, "a tap repeats the remark")
+  end
   local before = require("core.serialize").toString(app.save)
   app.saveNow()
   local again = require("core.serialize").toString(require("game.save").load())

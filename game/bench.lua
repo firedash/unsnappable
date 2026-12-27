@@ -89,6 +89,20 @@ function Bench:makeRoom(c, rows)
   c:slide(c.homeX, c.homeY)
 end
 
+-- After c takes a bigger shape, chocolates it would cover step aside.
+function Bench:stepAside(c)
+  local w, h = c:bounds()
+  for _, o in ipairs(self.list) do
+    if o ~= c and not o:busy() then
+      local ow, oh = o:bounds()
+      if math.abs(o.homeX - c.homeX) < (w + ow) / 2 and math.abs(o.homeY - c.homeY) < (h + oh) / 2 then
+        o.homeX, o.homeY = self:freeSpot(ow, oh, o)
+        o:slide(o.homeX, o.homeY)
+      end
+    end
+  end
+end
+
 function Bench:setBottom(y)
   self.bottom = y or R[2] + R[4]
   for _, c in ipairs(self.list) do self:goHome(c) end

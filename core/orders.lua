@@ -118,7 +118,11 @@ function orders.answer(order, served)
     return { { n = n, rows = order.r, cols = n / order.r } }
   elseif kind == "any_box" then
     local b = numbers.boxes(n)
-    b = b[#b]
+    local best = b[1]
+    for _, x in ipairs(b) do -- the squarest box that a tray makes in one go
+      for _, r in ipairs(numbers.TRAYS) do if x.rows == r or x.cols == r then best = x end end
+    end
+    b = best
     return { { n = n, rows = b.rows, cols = b.cols } }
   elseif kind == "square" then
     local s = math.floor(math.sqrt(n) + 0.5)
@@ -191,11 +195,11 @@ local function variants(entry, n, can, chapter)
     if orders.canBeDone(o) == can then out[#out + 1] = o end
   end
   if entry.kind == "rows" then
-    for r = entry.r or 2, entry.r or chapter.maxTray or 10 do
+    for _, r in ipairs(entry.r and { entry.r } or numbers.TRAYS) do
       if r < n then add({ r = r }) end
     end
   elseif entry.kind == "share" then
-    for k = entry.k or 2, entry.k or chapter.maxTray or 10 do
+    for k = entry.k or 2, entry.k or chapter.maxShare or 10 do
       if n >= 2 * k then add({ k = k }) end
     end
   elseif entry.kind == "different_box" then
@@ -209,10 +213,23 @@ local function variants(entry, n, can, chapter)
   return out
 end
 
-local function entryNumbers(entry)
-  if entry.numbers then return entry.numbers end
-  local out = {}
-  for n = entry.range[1], entry.range[2] do out[#out + 1] = n end
+-- Square numbers stay out of a chapter's orders until the Duchess has shown square bars.
+-- noSquares is true for the whole chapter, or the number of orders to wait.
+local function squaresHidden(chapter)
+  local wait = chapter.noSquares
+  return wait == true or (wait and (chapter.served or 0) < wait) or false
+end
+
+local function entryNumbers(entry, chapter)
+  local list, out = entry.numbers, {}
+  if not list then
+    list = {}
+    for n = entry.range[1], entry.range[2] do list[#list + 1] = n end
+  end
+  local hidden = squaresHidden(chapter)
+  for _, n in ipairs(list) do
+    if not (hidden and numbers.isSquare(n)) then out[#out + 1] = n end
+  end
   return out
 end
 
@@ -251,7 +268,7 @@ end
 
 local function buildFindStick(entry, can, chapter, records, rng)
   local sticks, others = {}, {}
-  for _, n in ipairs(entryNumbers(entry)) do
+  for _, n in ipairs(entryNumbers(entry, chapter)) do
     if n ~= chapter.lastN then
       local t = numbers.isPrime(n) and sticks or others
       t[#t + 1] = n
@@ -300,7 +317,7 @@ local function build(entry, chapter, records, rng)
       local o = buildFindStick(entry, can, chapter, records, rng)
       if o then return o end
     else
-      local byNumber, list = {}, entryNumbers(entry)
+      local byNumber, list = {}, entryNumbers(entry, chapter)
       for _, n in ipairs(list) do
         if n ~= chapter.lastN then
           local v = variants(entry, n, can, chapter)

@@ -20,6 +20,7 @@ function pull.drop(shop, c)
   local old = shop.pull
   if (status ~= "boxed" and status ~= "revealed") or numbers.pullFactor(c.n) == nil
     or (old and not finished(old)) then
+    shop:remind(c)
     return shop:refuse(c)
   end
   shop.bench:remove(c)

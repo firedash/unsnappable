@@ -1,7 +1,7 @@
 function love.conf(t)
-  t.identity = "chocolatier"
+  t.identity = "unsnappable"
   t.version = "11.5"
-  t.window.title = "Chocolatier"
+  t.window.title = "Unsnappable"
   t.window.width, t.window.height = 1280, 720
   t.window.minwidth, t.window.minheight = 640, 360
   t.window.resizable = true
