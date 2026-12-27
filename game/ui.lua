@@ -31,8 +31,6 @@ end
 
 ui.images = {} -- piece pictures, also made at the real pixel size
 
-ui.font = font
-
 function ui.resize() fonts, ui.images = {}, {} end
 
 function ui.textWidth(s, size) return font(size):getWidth(s) / ui.scale end
@@ -55,6 +53,17 @@ function ui.para(s, x, y, width, size)
     lg.print(line, x, y + (i - 1) * f:getHeight() * 1.2 / ui.scale, 0, 1 / ui.scale)
   end
   return #lines * f:getHeight() * 1.2 / ui.scale
+end
+
+-- The largest size, from size down, at which the text wraps to at most this many lines.
+-- Letters are rounded to whole pixels, so on small screens they come out a little wider.
+function ui.fitSize(s, width, size, most)
+  while size > 8 do
+    local _, lines = font(size):getWrap(s, width * ui.scale)
+    if #lines <= most then break end
+    size = size - 0.5
+  end
+  return size
 end
 
 -- Wrapped text centred on x, y.

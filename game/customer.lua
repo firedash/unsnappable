@@ -222,7 +222,7 @@ end
 function Customer:drawThanks()
   if not self.thanks or self.mood == "idle" then return end
   local x, y, w, h = bubbleShape()
-  col("ink") ui.paraCenter(self.thanks, x + w / 2, y + h / 2, w - 40, #self.thanks > 34 and 24 or 30)
+  col("ink") ui.paraCenter(self.thanks, x + w / 2, y + h / 2, w - 40, ui.fitSize(self.thanks, w - 40, 30, 3))
 end
 
 function Customer:drawBubble()
@@ -240,7 +240,7 @@ function Customer:drawBubble()
   lg.push() lg.translate(iconX, cy) lg.scale(0.9)
   art.order(order, 0, 0)
   lg.pop()
-  col("ink") ui.paraCenter(self.says, x + w / 2, y + 142, w - 26, 17)
+  col("ink") ui.paraCenter(self.says, x + w / 2, y + 142, w - 26, ui.fitSize(self.says, w - 26, 17, 2))
 
   -- Right side: ghost of an answer, "one is still hiding", or the boxes shown so far.
   local gx, gw = x + 321, 96

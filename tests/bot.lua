@@ -371,14 +371,35 @@ end
 
 -- Nothing a customer says may come twice, and it has to fit the bubble.
 local heard, fromParts = {}, 0
-local function listen(text, size, width, most)
+local function fits(text, size, width, most, least)
+  local got = ui.fitSize(text, width, size, most)
+  assert(got >= least, ("too long for the bubble at scale %.2f: %s"):format(ui.scale, text))
+end
+local function listen(text, size, width, most, least)
   assert(text and text ~= "" and not heard[text], "said twice: " .. tostring(text))
   heard[text] = true
-  local _, wrapped = ui.font(size):getWrap(text, width * ui.scale)
-  assert(#wrapped <= most, #wrapped .. " lines: " .. text)
+  fits(text, size, width, most, least)
+end
+
+-- Every written line, on screens from a phone to a very large one.
+local function measureLines()
+  local data, scale = require("data.lines_en"), ui.scale
+  for _, try in ipairs({ 0.45, 0.52, 0.64, 0.8, 0.96, 1, 1.2, 1.5, 2, 3 }) do
+    ui.scale = try
+    for _, kinds in pairs(data.say) do
+      for _, list in pairs(kinds) do
+        for _, text in ipairs(list) do fits((text:gsub("{%w+}", "20")), 17, 354, 2, 14) end
+      end
+    end
+    for _, list in ipairs({ data.thanks, data.caught }) do
+      for _, text in ipairs(list) do fits(text, 30, 340, 3, 24) end
+    end
+  end
+  ui.scale = scale
 end
 
 local function main(edition)
+  measureLines()
   shot("title")
   tap(edition == "little" and { 250, 236, 370, 270 } or { 660, 236, 370, 270 })
   local kinds, extra, pantryBefore = {}, 0, nil
@@ -389,13 +410,13 @@ local function main(edition)
     if s.hand and not tested["hand" .. index] then tested["hand" .. index] = true wait(30) end
     shot(edition .. "_ch" .. index .. "_" .. order.kind)
     kinds[order.kind] = true
-    listen(s.customer.says, 17, 354, 2)
+    listen(s.customer.says, 17, 354, 2, 14)
     local coins = s.slot.coins
     pantryBefore = #progress.pantry(s.records)
     play(order)
     wait(3)
     if s.phase == "leaving" then shot("thanks") end
-    listen(s.customer.thanks, #s.customer.thanks > 34 and 24 or 30, 340, 3)
+    listen(s.customer.thanks, 30, 340, 3, 24)
     assert(s.phase ~= "play", ("order not accepted: ch%d %s n=%s"):format(index, order.kind, tostring(order.n)))
     local pays = order.customer == "collector" and 2 or 1
     assert(s.slot.coins == coins + pays + (orders.canBeDone(order) and 0 or 1), "coins for the order")
@@ -486,9 +507,9 @@ local function main(edition)
   local L = require("core.lines")
   for i = 1, 3000 do
     local kind = orders.KINDS[i % #orders.KINDS + 1]
-    listen(L.ask(later, { customer = "regular", kind = kind, n = 100, r = 7, k = 10 }, love.math.random), 17, 354, 2)
+    listen(L.ask(later, { customer = "regular", kind = kind, n = 100, r = 7, k = 10 }, love.math.random), 17, 354, 2, 14)
     local text = L.reply(later, i % 3 == 0, love.math.random)
-    listen(text, #text > 34 and 24 or 30, 340, 3)
+    listen(text, 30, 340, 3, 22)
   end
   print(("  lines heard: %d, put together from parts: %d + %d + %d"):format(bot.total * 2, said.ask, said.thanks, said.caught))
   print("  sounds never used: " .. (#silent > 0 and table.concat(silent, " ") or "none"))
